@@ -14,7 +14,10 @@ interface Order {
   status: string;
   total: number;
   createdAt: string;
-  user: { name: string | null; email: string };
+  // null for guest checkouts — fall back to the details captured on the order
+  user: { name: string | null; email: string } | null;
+  customerName?: string | null;
+  customerEmail?: string | null;
   items: { id: string }[];
 }
 
@@ -79,7 +82,7 @@ export default function AdminOrdersPage() {
                       #{order.orderNumber.slice(-8)}
                     </Link>
                   </td>
-                  <td>{order.user.name || order.user.email}</td>
+                  <td>{order.user?.name || order.customerName || order.user?.email || order.customerEmail || "Guest"}</td>
                   <td style={{ textAlign: "center" }}>
                     <Chip size="sm" color={statusColors[order.status]}>{order.status}</Chip>
                   </td>

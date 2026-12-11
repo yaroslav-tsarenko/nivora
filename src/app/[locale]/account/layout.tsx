@@ -18,8 +18,9 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
     }
   }, [loading, user]);
 
-  if (loading) return <LoadingSpinner />;
-  if (!user) return null;
+  // While unauthenticated users are being redirected, keep the spinner on screen
+  // instead of rendering an empty page.
+  if (loading || !user) return <LoadingSpinner />;
 
   return (
     <div className="mx-auto w-full max-w-[var(--max-width)] px-4 pb-16">

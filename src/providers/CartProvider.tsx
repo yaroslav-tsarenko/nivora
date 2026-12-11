@@ -46,7 +46,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem(CART_STORAGE_KEY);
     if (stored) {
       try {
-        const items = JSON.parse(stored) as CartItem[];
+        const parsed: unknown = JSON.parse(stored);
+        // Ignore anything that is not a list of well-formed items (stale/foreign data).
+        const items = Array.isArray(parsed)
+          ? (parsed as CartItem[]).filter(
+              (i) => i && typeof i === "object" && Number.isFinite(Number(i.price)) && Number.isFinite(Number(i.quantity)),
+            )
+          : [];
+        if (!Array.isArray(parsed)) localStorage.removeItem(CART_STORAGE_KEY);
         setCart(calculateTotals(items));
       } catch {
         localStorage.removeItem(CART_STORAGE_KEY);
