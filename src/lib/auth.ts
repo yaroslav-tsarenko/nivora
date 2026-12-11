@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyToken, createToken } from "@/lib/token";
 
@@ -48,6 +49,27 @@ export async function getSessionUser() {
   });
 
   return user;
+}
+
+export const ADMIN_ROLES = ["ADMIN", "SUPER_ADMIN"] as const;
+
+export function isAdminRole(role: string | null | undefined) {
+  return !!role && (ADMIN_ROLES as readonly string[]).includes(role);
+}
+
+/**
+ * Guard for admin-only route handlers.
+ * Usage: `const denied = await requireAdmin(); if (denied) return denied;`
+ */
+export async function requireAdmin(): Promise<NextResponse | null> {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+  if (!isAdminRole(user.role)) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+  return null;
 }
 
 export function getTokenFromRequest(request: Request): string | null {

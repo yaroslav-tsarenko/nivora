@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requireAdmin } from "@/lib/auth";
 import { uploadToR2, isR2Configured } from "@/lib/r2";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
@@ -8,6 +8,9 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "i
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const user = await getSessionUser();
     if (!user) {

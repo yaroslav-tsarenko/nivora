@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, requireAdmin } from "@/lib/auth";
 import { slugify } from "@/lib/utils/slugify";
 import { importRowSchema } from "@/lib/validators/import-row";
 
@@ -74,6 +74,9 @@ async function findOrCreateCategoryChain(
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const user = await getSessionUser();
     if (!user) {

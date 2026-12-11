@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser, isAdminRole } from "@/lib/auth";
 
 export async function GET(
   _request: NextRequest,
@@ -30,6 +31,16 @@ export async function GET(
 
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    // Orders that belong to an account are visible only to that account or an admin.
+    // Guest orders stay reachable by their unguessable id (order confirmation page).
+    if (order.userId) {
+      const sessionUser = await getSessionUser();
+      const allowed = sessionUser && (sessionUser.id === order.userId || isAdminRole(sessionUser.role));
+      if (!allowed) {
+        return NextResponse.json({ error: "Order not found" }, { status: 404 });
+      }
     }
 
     return NextResponse.json(order);

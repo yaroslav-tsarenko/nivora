@@ -1,24 +1,34 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
 
+/**
+ * Updates the signed-in user's own profile name.
+ * The user is taken from the session cookie only — ids/emails in the body are
+ * ignored so one account can never overwrite another.
+ */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { id, email, name, avatarUrl } = body;
-
-    if (!id || !email) {
-      return NextResponse.json({ error: "Missing id or email" }, { status: 400 });
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
     }
 
-    await prisma.user.upsert({
-      where: { id },
-      update: { email, name, avatarUrl },
-      create: { id, email, name, avatarUrl },
+    const body = await request.json().catch(() => ({}));
+    const name = typeof body?.name === "string" ? body.name.trim().slice(0, 120) : undefined;
+
+    if (name === undefined) {
+      return NextResponse.json({ error: "Nothing to update" }, { status: 400 });
+    }
+
+    await prisma.user.update({
+      where: { id: sessionUser.id },
+      data: { name: name || null },
     });
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("Error syncing user:", error);
-    return NextResponse.json({ error: "Failed to sync user" }, { status: 500 });
+    console.error("Error updating profile:", error);
+    return NextResponse.json({ error: "Failed to update profile" }, { status: 500 });
   }
 }

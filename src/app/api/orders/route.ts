@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { getSessionUser, isAdminRole } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
   try {
@@ -8,7 +9,14 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1");
     const pageSize = parseInt(searchParams.get("pageSize") || "20");
     const status = searchParams.get("status") || "";
-    const userId = searchParams.get("userId") || "";
+    const requestedUserId = searchParams.get("userId") || "";
+
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+    // Admins can list any orders; customers only ever see their own.
+    const userId = isAdminRole(sessionUser.role) ? requestedUserId : sessionUser.id;
 
     const where: Prisma.OrderWhereInput = {};
     if (status) where.status = status as Prisma.EnumOrderStatusFilter;

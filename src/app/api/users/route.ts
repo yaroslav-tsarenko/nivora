@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isAdminRole } from "@/lib/auth";
 
 export async function GET() {
   try {
     const currentUser = await getSessionUser();
-    if (!currentUser || currentUser.role !== "ADMIN") {
+    if (!currentUser || !isAdminRole(currentUser.role)) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
